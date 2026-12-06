@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 import joblib
 import numpy as np
@@ -371,8 +372,145 @@ def predict(
 
 
 def readable_feature_name(column: str) -> str:
-    """Make raw feature names easier to read without changing model columns."""
-    return column.replace("_", " ").strip().title()
+    """
+    Tampilkan nama fitur yang lebih sederhana dalam Bahasa Indonesia.
+    Nama kolom asli tetap dipakai untuk proses prediksi/model.
+    """
+    key = str(column).strip().lower()
+    key = re.sub(r"[^a-z0-9]+", "_", key).strip("_")
+
+    friendly_names = {
+        # Clinical & comorbidity
+        "age": "Usia (tahun)",
+        "los_days": "Lama rawat inap (hari)",
+        "icu_flag": "Pernah dirawat di ICU",
+        "has_procedure": "Ada tindakan medis",
+        "has_hcpcs": "Ada prosedur HCPCS",
+        "charlson_index": "Indeks komorbiditas",
+        "n_diagnoses": "Jumlah diagnosis",
+        "diagnosis_count": "Jumlah diagnosis",
+        "transfer_count": "Jumlah perpindahan ruang",
+        "n_careunit": "Jumlah unit perawatan",
+        "careunit_count": "Jumlah unit perawatan",
+        "ed_visit": "Pernah ke IGD",
+        "rx_count": "Jumlah resep obat",
+        "n_drug_distinct": "Jumlah jenis obat",
+        "lab_count": "Jumlah pemeriksaan lab",
+        "lab_abnormal_count": "Jumlah hasil lab abnormal",
+        "lab_last_hgb": "Hemoglobin terakhir",
+        "lab_last_sodium": "Natrium terakhir",
+        "lab_last_creatinine": "Kreatinin terakhir",
+        "lab_last_bun": "BUN terakhir",
+        "lab_last_wbc": "Sel darah putih terakhir",
+        "lab_last_potassium": "Kalium terakhir",
+        "micro_specimen_count": "Jumlah sampel mikrobiologi",
+        "micro_positive_count": "Jumlah hasil mikrobiologi positif",
+        "micro_resistant": "Ada bakteri resisten",
+        "vital_last_hr": "Detak jantung terakhir",
+        "vital_last_sbp": "Tekanan darah sistolik terakhir",
+        "vital_last_rr": "Frekuensi napas terakhir",
+        "vital_last_spo2": "Kadar oksigen terakhir (SpO₂)",
+        "vital_last_temp": "Suhu tubuh terakhir",
+        "vital_last_gcs": "Skor kesadaran terakhir (GCS)",
+        "bmi": "Indeks massa tubuh (BMI)",
+        "gender": "Jenis kelamin",
+        "insurance": "Jenis asuransi",
+        "admission_type": "Jenis masuk rumah sakit",
+        "admission_location": "Asal pasien saat masuk",
+        "discharge_location": "Tujuan pasien setelah pulang",
+        "service": "Layanan perawatan",
+        "drg": "Kelompok diagnosis (DRG)",
+        "comorb_level": "Tingkat komorbiditas",
+
+        # Previous healthcare utilization
+        "prior_admissions": "Jumlah rawat inap sebelumnya",
+        "prior_adm_30d": "Rawat inap sebelumnya (30 hari)",
+        "prior_adm_90d": "Rawat inap sebelumnya (90 hari)",
+        "prior_adm_180d": "Rawat inap sebelumnya (180 hari)",
+        "prior_adm_365d": "Rawat inap sebelumnya (1 tahun)",
+        "prior_los_total": "Total lama rawat inap sebelumnya",
+        "prior_icu_total": "Total perawatan ICU sebelumnya",
+        "prior_readmit30_total": "Total readmisi sebelumnya (30 hari)",
+        "prior_mcc_total": "Total komorbiditas utama sebelumnya",
+        "prior_charlson_max": "Skor komorbiditas tertinggi sebelumnya",
+        "has_prior_admission": "Memiliki riwayat rawat inap",
+
+        # Temporal pattern
+        "days_since_last_discharge": "Jarak dari pulang terakhir (hari)",
+        "accel_90": "Percepatan rawat inap dalam 90 hari",
+    }
+
+    if key in friendly_names:
+        return friendly_names[key]
+
+    # Fallback untuk nama fitur lain yang belum tercantum.
+    token_names = {
+        "age": "Usia",
+        "los": "Lama rawat",
+        "days": "Hari",
+        "icu": "ICU",
+        "flag": "Status",
+        "has": "Memiliki",
+        "procedure": "Tindakan medis",
+        "hcpcs": "HCPCS",
+        "charlson": "Charlson",
+        "index": "Indeks",
+        "n": "Jumlah",
+        "diagnoses": "diagnosis",
+        "diagnosis": "diagnosis",
+        "transfer": "perpindahan",
+        "count": "jumlah",
+        "careunit": "unit perawatan",
+        "ed": "IGD",
+        "visit": "kunjungan",
+        "rx": "resep",
+        "drug": "obat",
+        "distinct": "jenis",
+        "lab": "laboratorium",
+        "abnormal": "abnormal",
+        "last": "terakhir",
+        "hgb": "hemoglobin",
+        "sodium": "natrium",
+        "creatinine": "kreatinin",
+        "bun": "BUN",
+        "wbc": "sel darah putih",
+        "potassium": "kalium",
+        "micro": "mikrobiologi",
+        "specimen": "sampel",
+        "positive": "positif",
+        "resistant": "resisten",
+        "vital": "tanda vital",
+        "hr": "detak jantung",
+        "sbp": "tekanan sistolik",
+        "rr": "frekuensi napas",
+        "spo2": "SpO₂",
+        "temp": "suhu",
+        "gcs": "GCS",
+        "bmi": "BMI",
+        "gender": "jenis kelamin",
+        "insurance": "asuransi",
+        "admission": "rawat inap",
+        "adm": "rawat inap",
+        "type": "jenis",
+        "location": "lokasi",
+        "discharge": "pulang",
+        "service": "layanan",
+        "drg": "DRG",
+        "comorb": "komorbiditas",
+        "level": "tingkat",
+        "prior": "sebelumnya",
+        "readmit": "readmisi",
+        "total": "total",
+        "max": "tertinggi",
+        "since": "sejak",
+        "accel": "percepatan",
+        "30d": "30 hari",
+        "90d": "90 hari",
+        "180d": "180 hari",
+        "365d": "1 tahun",
+    }
+    parts = [token_names.get(part, part.replace("_", " ")) for part in key.split("_")]
+    return " ".join(parts).strip().capitalize()
 
 
 def safe_numeric_default(value) -> float:
@@ -528,7 +666,7 @@ elif page == "Prediksi Risiko":
         with st.form("manual_prediction"):
             values = {}
 
-            st.markdown("#### Clinical & comorbidity features (C)")
+            st.markdown("#### Kondisi klinis dan penyakit penyerta (C)")
             clinical_columns = st.columns(2)
 
             for index, column in enumerate(C_NUM):
@@ -565,7 +703,7 @@ elif page == "Prediksi Risiko":
                         key=f"manual_{column}",
                     )
 
-            st.markdown("#### Previous healthcare utilization (U)")
+            st.markdown("#### Riwayat penggunaan layanan kesehatan (U)")
             utilization_columns = st.columns(2)
 
             for index, column in enumerate(U):
@@ -578,7 +716,7 @@ elif page == "Prediksi Risiko":
                         key=f"manual_{column}",
                     )
 
-            st.markdown("#### Temporal pattern (R)")
+            st.markdown("#### Pola waktu rawat inap (R)")
             temporal_columns = st.columns(2)
 
             for index, column in enumerate(R):
@@ -639,8 +777,13 @@ elif page == "Prediksi Risiko":
                     st.success(
                         f"CSV berhasil dibaca: {len(input_df):,} baris."
                     )
+                    preview_df = input_df.head(10).copy()
+                    preview_df.columns = [
+                        readable_feature_name(column)
+                        for column in preview_df.columns
+                    ]
                     st.dataframe(
-                        input_df.head(10),
+                        preview_df,
                         use_container_width=True,
                     )
 
@@ -680,8 +823,19 @@ elif page == "Prediksi Risiko":
                         f"{len(result_df):,}",
                     )
 
+                display_result_df = result_df.copy()
+                display_result_df.columns = [
+                    readable_feature_name(column)
+                    if column not in ["predicted_readmission_risk", "risk_percent"]
+                    else (
+                        "Prediksi risiko (0–1)"
+                        if column == "predicted_readmission_risk"
+                        else "Risiko readmisi (%)"
+                    )
+                    for column in display_result_df.columns
+                ]
                 st.dataframe(
-                    result_df,
+                    display_result_df,
                     use_container_width=True,
                     hide_index=True,
                 )
