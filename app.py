@@ -12,6 +12,39 @@ st.set_page_config(page_title="Model 1 | Hospital Readmission Risk", page_icon="
 
 st.markdown("""
 <style>
+
+/* Fix text visibility - main content */
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background-color: #F8FAFC !important;
+}
+
+[data-testid="stAppViewContainer"] .main,
+[data-testid="stAppViewContainer"] .main p,
+[data-testid="stAppViewContainer"] .main label,
+[data-testid="stAppViewContainer"] .main span,
+[data-testid="stAppViewContainer"] .main h1,
+[data-testid="stAppViewContainer"] .main h2,
+[data-testid="stAppViewContainer"] .main h3,
+[data-testid="stAppViewContainer"] .main li {
+    color: #172B4D !important;
+}
+
+/* Input labels */
+[data-testid="stWidgetLabel"] p {
+    color: #172B4D !important;
+    font-weight: 600 !important;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #102F5C !important;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
+}
+
 :root { --navy:#102A56; --blue:#1E5AA8; --yellow:#FFD447; --pale:#FFF8DF; }
 .stApp { background: linear-gradient(135deg,#F5F8FC 0%,#FFFDF5 100%); color:#172B4D; }
 [data-testid="stSidebar"] { background: #102A56; }
