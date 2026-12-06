@@ -524,6 +524,67 @@ def safe_numeric_default(value) -> float:
     return 0.0
 
 
+# Contoh profil simulasi berdasarkan rentang dan statistik fitur pada notebook.
+# Ini bukan satu rekam medis pasien asli dan bukan data untuk validasi klinis.
+SAMPLE_PROFILES = {
+    "Nilai tipikal (default data training)": {},
+    "Contoh: pasien dengan rawat inap berulang": {
+        "age": 68, "los_days": 5.5, "icu_flag": 0, "has_procedure": 1,
+        "has_hcpcs": 0, "charlson_index": 3, "n_diagnoses": 14,
+        "transfer_count": 2, "n_careunit": 2, "ed_visit": 1,
+        "rx_count": 32, "n_drug_distinct": 21, "lab_count": 95,
+        "lab_abnormal_count": 28, "lab_last_hgb": 10.2,
+        "lab_last_sodium": 137, "lab_last_creatinine": 1.2,
+        "lab_last_bun": 22, "lab_last_wbc": 9.8,
+        "lab_last_potassium": 4.3, "micro_specimen_count": 1,
+        "micro_positive_count": 0, "micro_resistant": 0,
+        "vital_last_hr": 88, "vital_last_sbp": 118,
+        "vital_last_rr": 20, "vital_last_spo2": 96,
+        "vital_last_temp": 37.0, "vital_last_gcs": 15, "bmi": 27.0,
+        "prior_admissions": 3, "prior_adm_30d": 1,
+        "prior_adm_90d": 2, "prior_adm_180d": 2,
+        "prior_adm_365d": 3, "prior_los_total": 12,
+        "prior_icu_total": 0, "prior_readmit30_total": 1,
+        "prior_mcc_total": 1, "prior_charlson_max": 3,
+        "has_prior_admission": 1,
+        "days_since_last_discharge": 18, "accel_90": 1.5,
+    },
+    "Contoh: kondisi klinis lebih kompleks": {
+        "age": 74, "los_days": 7.0, "icu_flag": 1, "has_procedure": 1,
+        "has_hcpcs": 1, "charlson_index": 5, "n_diagnoses": 18,
+        "transfer_count": 3, "n_careunit": 3, "ed_visit": 1,
+        "rx_count": 48, "n_drug_distinct": 27, "lab_count": 150,
+        "lab_abnormal_count": 45, "lab_last_hgb": 9.6,
+        "lab_last_sodium": 135, "lab_last_creatinine": 1.6,
+        "lab_last_bun": 29, "lab_last_wbc": 11.0,
+        "lab_last_potassium": 4.5, "micro_specimen_count": 2,
+        "micro_positive_count": 1, "micro_resistant": 0,
+        "vital_last_hr": 98, "vital_last_sbp": 108,
+        "vital_last_rr": 22, "vital_last_spo2": 94,
+        "vital_last_temp": 37.8, "vital_last_gcs": 14, "bmi": 26.0,
+        "prior_admissions": 2, "prior_adm_30d": 0,
+        "prior_adm_90d": 1, "prior_adm_180d": 2,
+        "prior_adm_365d": 2, "prior_los_total": 9,
+        "prior_icu_total": 1, "prior_readmit30_total": 0,
+        "prior_mcc_total": 1, "prior_charlson_max": 5,
+        "has_prior_admission": 1,
+        "days_since_last_discharge": 45, "accel_90": 1.0,
+    },
+}
+
+INTEGER_FEATURES = {
+    "age", "icu_flag", "has_procedure", "has_hcpcs", "n_diagnoses",
+    "transfer_count", "n_careunit", "ed_visit", "rx_count",
+    "n_drug_distinct", "lab_count", "lab_abnormal_count",
+    "micro_specimen_count", "micro_positive_count", "micro_resistant",
+    "vital_last_hr", "vital_last_sbp", "vital_last_rr",
+    "vital_last_spo2", "vital_last_gcs", "prior_admissions",
+    "prior_adm_30d", "prior_adm_90d", "prior_adm_180d",
+    "prior_adm_365d", "prior_icu_total", "prior_readmit30_total",
+    "prior_mcc_total", "prior_charlson_max", "has_prior_admission",
+}
+
+
 # =========================================================
 # 5. SIDEBAR NAVIGATION
 # =========================================================
@@ -663,74 +724,86 @@ elif page == "Prediksi Risiko":
     input_df = None
 
     if mode == "Manual Input":
+        st.markdown("#### Contoh data pasien")
+        selected_profile = st.selectbox(
+            "Pilih contoh pengisian",
+            list(SAMPLE_PROFILES.keys()),
+            help=(
+                "Contoh ini merupakan simulasi berdasarkan rentang/statistik fitur "
+                "pada notebook, bukan rekam medis pasien asli."
+            ),
+        )
+        profile_values = SAMPLE_PROFILES[selected_profile]
+        profile_key = str(list(SAMPLE_PROFILES.keys()).index(selected_profile))
+        st.caption(
+            "Pilih contoh sebagai titik awal, lalu ubah nilainya sesuai skenario "
+            "yang ingin diuji."
+        )
+
         with st.form("manual_prediction"):
             values = {}
-
             st.markdown("#### Kondisi klinis dan penyakit penyerta (C)")
             clinical_columns = st.columns(2)
 
             for index, column in enumerate(C_NUM):
-                default_value = safe_numeric_default(DEFAULTS.get(column, 0.0))
+                chosen_value = profile_values.get(column, DEFAULTS.get(column, 0.0))
+                default_value = safe_numeric_default(chosen_value)
+                input_format = "%.0f" if column in INTEGER_FEATURES else "%.2f"
                 with clinical_columns[index % 2]:
                     values[column] = st.number_input(
                         readable_feature_name(column),
                         value=default_value,
-                        format="%.4f",
-                        key=f"manual_{column}",
+                        format=input_format,
+                        key=f"manual_{profile_key}_{column}",
                     )
 
             for column in C_CAT:
-                options = CATEGORIES.get(column, [])
+                options = list(CATEGORIES.get(column, []))
                 default_value = DEFAULTS.get(column, "Unknown")
-
                 if options:
-                    options = list(options)
-                    if default_value in options:
-                        selected_index = options.index(default_value)
-                    else:
-                        selected_index = 0
-
+                    selected_index = options.index(default_value) if default_value in options else 0
                     values[column] = st.selectbox(
                         readable_feature_name(column),
                         options,
                         index=selected_index,
-                        key=f"manual_{column}",
+                        key=f"manual_{profile_key}_{column}",
                     )
                 else:
                     values[column] = st.text_input(
                         readable_feature_name(column),
                         value=str(default_value),
-                        key=f"manual_{column}",
+                        key=f"manual_{profile_key}_{column}",
                     )
 
             st.markdown("#### Riwayat penggunaan layanan kesehatan (U)")
             utilization_columns = st.columns(2)
-
             for index, column in enumerate(U):
-                default_value = safe_numeric_default(DEFAULTS.get(column, 0.0))
+                chosen_value = profile_values.get(column, DEFAULTS.get(column, 0.0))
+                default_value = safe_numeric_default(chosen_value)
+                input_format = "%.0f" if column in INTEGER_FEATURES else "%.2f"
                 with utilization_columns[index % 2]:
                     values[column] = st.number_input(
                         readable_feature_name(column),
                         value=default_value,
-                        format="%.4f",
-                        key=f"manual_{column}",
+                        format=input_format,
+                        key=f"manual_{profile_key}_{column}",
                     )
 
             st.markdown("#### Pola waktu rawat inap (R)")
             temporal_columns = st.columns(2)
-
             for index, column in enumerate(R):
-                default_value = safe_numeric_default(DEFAULTS.get(column, 0.0))
+                chosen_value = profile_values.get(column, DEFAULTS.get(column, 0.0))
+                default_value = safe_numeric_default(chosen_value)
                 with temporal_columns[index % 2]:
                     values[column] = st.number_input(
                         readable_feature_name(column),
                         value=default_value,
-                        format="%.4f",
-                        key=f"manual_{column}",
+                        format="%.2f",
+                        key=f"manual_{profile_key}_{column}",
                     )
 
             submitted = st.form_submit_button(
-                "Predict readmission risk",
+                "Prediksi risiko readmisi",
                 use_container_width=True,
             )
 
@@ -738,14 +811,12 @@ elif page == "Prediksi Risiko":
             input_df = pd.DataFrame(
                 [
                     {
-                        column: values.get(
-                            column,
-                            DEFAULTS.get(column, np.nan),
-                        )
+                        column: values.get(column, DEFAULTS.get(column, np.nan))
                         for column in FEATURES
                     }
                 ]
             )
+
 
     else:
         uploaded_file = st.file_uploader(
