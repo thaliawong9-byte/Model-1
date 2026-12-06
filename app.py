@@ -62,6 +62,42 @@ st.markdown(
         color: var(--text);
     }
 
+    /* CSV uploader: kontras tinggi agar tombol dan teks file terlihat */
+    [data-testid="stFileUploaderDropzone"] {
+        background-color: #FFFFFF !important;
+        border: 2px dashed #1E5AA8 !important;
+        border-radius: 12px !important;
+    }
+
+    [data-testid="stFileUploaderDropzone"] * {
+        color: #172B4D !important;
+        -webkit-text-fill-color: #172B4D !important;
+    }
+
+    [data-testid="stFileUploaderDropzone"] button {
+        background-color: #1E5AA8 !important;
+        border: 1px solid #1E5AA8 !important;
+        border-radius: 8px !important;
+    }
+
+    [data-testid="stFileUploaderDropzone"] button,
+    [data-testid="stFileUploaderDropzone"] button * {
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }
+
+    [data-testid="stFileUploader"] small,
+    [data-testid="stFileUploader"] [data-testid="stMarkdownContainer"],
+    [data-testid="stFileUploader"] span {
+        color: #172B4D !important;
+        -webkit-text-fill-color: #172B4D !important;
+    }
+
+    [data-testid="stFileUploader"] section {
+        background-color: #FFFFFF !important;
+    }
+
     /* Widget labels */
     [data-testid="stWidgetLabel"] p,
     [data-testid="stWidgetLabel"] label,
