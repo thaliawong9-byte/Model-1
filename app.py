@@ -238,6 +238,49 @@ st.markdown(
         border: 1px solid #E5EAF2;
         border-radius: 10px;
     }
+
+    /* Hasil prediksi: pastikan label dan angka KPI kontras di light/dark theme */
+    [data-testid="stMetric"],
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"] {
+        color: #102A56 !important;
+        -webkit-text-fill-color: #102A56 !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stMetricLabel"] *,
+    [data-testid="stMetricValue"] *,
+    [data-testid="stMetricDelta"] * {
+        color: #102A56 !important;
+        -webkit-text-fill-color: #102A56 !important;
+        opacity: 1 !important;
+    }
+
+    .result-kpi {
+        background: #FFFFFF !important;
+        border: 1px solid #D8E1EF;
+        border-left: 5px solid #FFD447;
+        border-radius: 13px;
+        padding: 15px 18px;
+        min-height: 108px;
+        box-shadow: 0 2px 8px rgba(16, 42, 86, .06);
+    }
+
+    .result-kpi-label {
+        color: #52647D !important;
+        font-size: 14px;
+        font-weight: 650;
+        margin-bottom: 8px;
+    }
+
+    .result-kpi-value {
+        color: #102A56 !important;
+        -webkit-text-fill-color: #102A56 !important;
+        font-size: 30px;
+        line-height: 1.2;
+        font-weight: 800;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -920,14 +963,32 @@ elif page == "Prediksi Risiko":
 
                 metric_col1, metric_col2 = st.columns(2)
                 with metric_col1:
-                    st.metric(
-                        f"Risiko readmisi {horizon} hari · data pertama",
-                        f"{predictions[0] * 100:.2f}%",
+                    st.markdown(
+                        f"""
+                        <div class="result-kpi">
+                            <div class="result-kpi-label">
+                                Risiko readmisi {horizon} hari · data pertama
+                            </div>
+                            <div class="result-kpi-value">
+                                {predictions[0] * 100:.2f}%
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
                     )
                 with metric_col2:
-                    st.metric(
-                        "Jumlah data diprediksi",
-                        f"{len(result_df):,}",
+                    st.markdown(
+                        f"""
+                        <div class="result-kpi">
+                            <div class="result-kpi-label">
+                                Jumlah data diprediksi
+                            </div>
+                            <div class="result-kpi-value">
+                                {len(result_df):,}
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
                     )
 
                 display_result_df = result_df.copy()
