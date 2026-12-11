@@ -1155,6 +1155,108 @@ elif page == "Perbandingan Model":
                 "evaluation_table."
             )
 
+        # -------------------------------------------------
+        # Kesimpulan otomatis berdasarkan evaluation_table
+        # -------------------------------------------------
+        st.divider()
+        st.subheader("Kesimpulan perbandingan model")
+        st.write(
+            "Bagian ini merangkum model dengan hasil terbaik berdasarkan "
+            "metrik evaluasi pada data test. AUROC dan AUPRC menilai kemampuan "
+            "model membedakan pasien yang mengalami readmisi dan yang tidak, "
+            "sedangkan Brier Score dan ECE membantu menilai kualitas "
+            "probabilitas prediksi."
+        )
+
+        summary_df = evaluation_df.copy()
+        for metric_name in ["AUROC", "AUPRC", "Brier", "ECE"]:
+            if metric_name in summary_df.columns:
+                summary_df[metric_name] = pd.to_numeric(
+                    summary_df[metric_name], errors="coerce"
+                )
+
+        if {"Model", "Horizon"}.issubset(summary_df.columns):
+            best_rows = []
+            for horizon_value, horizon_df in summary_df.groupby(
+                "Horizon", dropna=True
+            ):
+                row_result = {"Horizon": str(horizon_value)}
+                for metric_name, direction in [
+                    ("AUROC", "max"),
+                    ("AUPRC", "max"),
+                    ("Brier", "min"),
+                    ("ECE", "min"),
+                ]:
+                    if metric_name not in horizon_df.columns:
+                        continue
+                    valid_rows = horizon_df.dropna(subset=[metric_name])
+                    if valid_rows.empty:
+                        continue
+                    best_index = (
+                        valid_rows[metric_name].idxmax()
+                        if direction == "max"
+                        else valid_rows[metric_name].idxmin()
+                    )
+                    best_row = valid_rows.loc[best_index]
+                    row_result[f"Terbaik {metric_name}"] = (
+                        f"{best_row['Model']} ({best_row[metric_name]:.4f})"
+                    )
+                best_rows.append(row_result)
+
+            if best_rows:
+                st.dataframe(
+                    pd.DataFrame(best_rows),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+            if "AUROC" in summary_df.columns:
+                valid_auroc = summary_df.dropna(subset=["AUROC"])
+                if not valid_auroc.empty:
+                    overall_best_index = valid_auroc["AUROC"].idxmax()
+                    overall_best = valid_auroc.loc[overall_best_index]
+                    best_model_name = str(overall_best["Model"])
+                    best_horizon_name = str(overall_best["Horizon"])
+                    best_auroc_value = float(overall_best["AUROC"])
+
+                    st.markdown("**Interpretasi hasil:**")
+                    st.markdown(
+                        f"Berdasarkan nilai AUROC tertinggi pada tabel, "
+                        f"**{best_model_name}** menunjukkan kemampuan "
+                        f"diskriminasi terbaik pada horizon **{best_horizon_name}** "
+                        f"dengan AUROC **{best_auroc_value:.4f}**."
+                    )
+
+                    same_model_rows = summary_df[
+                        summary_df["Model"].astype(str) == best_model_name
+                    ]
+                    if "AUPRC" in same_model_rows.columns:
+                        valid_auprc = same_model_rows.dropna(subset=["AUPRC"])
+                        if not valid_auprc.empty:
+                            best_auprc = float(valid_auprc["AUPRC"].mean())
+                            st.write(
+                                f"Model tersebut juga memiliki rata-rata "
+                                f"AUPRC **{best_auprc:.4f}** pada horizon yang "
+                                f"tersedia, sehingga performanya juga dapat "
+                                f"dilihat dari kemampuannya mengidentifikasi "
+                                f"kasus readmisi."
+                            )
+
+                    st.info(
+                        "Kesimpulan: model dengan AUROC/AUPRC lebih tinggi "
+                        "lebih baik dalam membedakan risiko readmisi pada data "
+                        "uji. Namun, pemilihan model akhir juga perlu "
+                        "mempertimbangkan Brier Score dan ECE karena kedua "
+                        "metrik tersebut menilai ketepatan probabilitas "
+                        "prediksi. Hasil ini merupakan evaluasi internal pada "
+                        "data test, bukan bukti bahwa model siap digunakan "
+                        "untuk keputusan klinis."
+                    )
+        else:
+            st.caption(
+                "Kesimpulan otomatis memerlukan kolom Model dan Horizon."
+            )
+
     else:
         st.info(
             "Tabel evaluasi belum dimasukkan ke model bundle. Pastikan cell "
