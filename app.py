@@ -808,9 +808,10 @@ elif page == "Prediksi Risiko":
         step=0.05,
         format="%.2f",
         help=(
-            "Probabilitas sama dengan atau di atas batas ini akan diberi label "
-            "'Risiko lebih tinggi'. Ini adalah ambang demonstrasi, bukan "
-            "ambang klinis yang tervalidasi."
+            "Probabilitas sama dengan atau di atas batas ini menghasilkan "
+            "prediksi YA (berpotensi readmisi). Di bawah batas menghasilkan "
+            "prediksi TIDAK. Ambang ini hanya untuk demonstrasi, bukan ambang "
+            "klinis yang tervalidasi."
         ),
     )
 
@@ -1010,9 +1011,9 @@ elif page == "Prediksi Risiko":
                 # -------------------------------------------------
                 st.markdown("#### Estimasi kemungkinan readmisi")
                 st.caption(
-                    "Label di bawah merupakan klasifikasi berdasarkan "
-                    "probabilitas model dan batas yang dipilih, bukan kepastian "
-                    "bahwa pasien akan kembali dirawat."
+                    "YA/TIDAK adalah keputusan klasifikasi berdasarkan probabilitas "
+                    "model dan batas yang dipilih. Persentase menunjukkan estimasi "
+                    "probabilitas, bukan kepastian pasien akan kembali dirawat."
                 )
 
                 decision_columns = st.columns(2)
@@ -1027,25 +1028,23 @@ elif page == "Prediksi Risiko":
                             bundle,
                         )
                         first_probability = float(horizon_probabilities[0])
-                        is_higher_risk = (
-                            first_probability >= decision_threshold
-                        )
-                        decision_title = (
-                            "Risiko lebih tinggi"
-                            if is_higher_risk
-                            else "Risiko lebih rendah"
-                        )
+                        predicted_yes = first_probability >= decision_threshold
+                        decision_title = "YA — diprediksi berpotensi readmisi" if predicted_yes else "TIDAK — tidak terklasifikasi berisiko readmisi"
+                        decision_color = "#b42318" if predicted_yes else "#067647"
                         st.markdown(
                             f"""
                             <div class="result-kpi">
                                 <div class="result-kpi-label">
-                                    Estimasi readmisi dalam {decision_horizon} hari
+                                    Prediksi readmisi dalam {decision_horizon} hari
                                 </div>
                                 <div class="result-kpi-value">
                                     {first_probability * 100:.2f}%
                                 </div>
-                                <div style="font-size: 1rem; font-weight: 700; margin-top: 8px;">
+                                <div style="font-size: 1.05rem; font-weight: 800; margin-top: 8px; color: {decision_color};">
                                     {decision_title}
+                                </div>
+                                <div style="font-size: 0.82rem; margin-top: 7px;">
+                                    Batas keputusan: {decision_threshold * 100:.0f}%
                                 </div>
                             </div>
                             """,
