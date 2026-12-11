@@ -800,6 +800,20 @@ elif page == "Prediksi Risiko":
         format_func=lambda value: f"{value} hari",
     )
 
+    decision_threshold = st.slider(
+        "Batas klasifikasi risiko",
+        min_value=0.05,
+        max_value=0.95,
+        value=0.50,
+        step=0.05,
+        format="%.2f",
+        help=(
+            "Probabilitas sama dengan atau di atas batas ini akan diberi label "
+            "'Risiko lebih tinggi'. Ini adalah ambang demonstrasi, bukan "
+            "ambang klinis yang tervalidasi."
+        ),
+    )
+
     input_df = None
 
     if mode == "Manual Input":
@@ -990,6 +1004,132 @@ elif page == "Prediksi Risiko":
                         """,
                         unsafe_allow_html=True,
                     )
+
+                # -------------------------------------------------
+                # Keputusan estimasi untuk horizon 30 dan 90 hari
+                # -------------------------------------------------
+                st.markdown("#### Estimasi kemungkinan readmisi")
+                st.caption(
+                    "Label di bawah merupakan klasifikasi berdasarkan "
+                    "probabilitas model dan batas yang dipilih, bukan kepastian "
+                    "bahwa pasien akan kembali dirawat."
+                )
+
+                decision_columns = st.columns(2)
+                for decision_col, decision_horizon in zip(
+                    decision_columns, [30, 90]
+                ):
+                    with decision_col:
+                        horizon_probabilities = predict(
+                            input_df,
+                            model_choice,
+                            decision_horizon,
+                            bundle,
+                        )
+                        first_probability = float(horizon_probabilities[0])
+                        is_higher_risk = (
+                            first_probability >= decision_threshold
+                        )
+                        decision_title = (
+                            "Risiko lebih tinggi"
+                            if is_higher_risk
+                            else "Risiko lebih rendah"
+                        )
+                        st.markdown(
+                            f"""
+                            <div class="result-kpi">
+                                <div class="result-kpi-label">
+                                    Estimasi readmisi dalam {decision_horizon} hari
+                                </div>
+                                <div class="result-kpi-value">
+                                    {first_probability * 100:.2f}%
+                                </div>
+                                <div style="font-size: 1rem; font-weight: 700; margin-top: 8px;">
+                                    {decision_title}
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                # Tampilkan metrik evaluasi yang memang tersedia.
+                # AUROC bukan accuracy, sehingga tidak diberi label akurasi.
+                evaluation_data = bundle.get("evaluation_table")
+                if evaluation_data is not None and len(evaluation_data) > 0:
+                    prediction_eval = pd.DataFrame(evaluation_data).copy()
+                    if {"Model", "Horizon"}.issubset(prediction_eval.columns):
+                        model_rows = prediction_eval[
+                            prediction_eval["Model"].astype(str) == model_choice
+                        ].copy()
+                        model_rows["_horizon_num"] = (
+                            model_rows["Horizon"].astype(str)
+                            .str.extract(r"(30|90)", expand=False)
+                        )
+                        st.markdown("**Performa model pada data test**")
+                        eval_cols = st.columns(2)
+                        for eval_col, eval_horizon in zip(eval_cols, [30, 90]):
+                            with eval_col:
+                                matching = model_rows[
+                                    model_rows["_horizon_num"] == str(eval_horizon)
+                                ]
+                                if matching.empty:
+                                    st.caption(
+                                        f"Metrik evaluasi {eval_horizon} hari "
+                                        "tidak tersedia untuk model ini."
+                                    )
+                                    continue
+                                eval_row = matching.iloc[0]
+                                accuracy_column = next(
+                                    (
+                                        col for col in prediction_eval.columns
+                                        if str(col).strip().lower()
+                                        in ["accuracy", "akurasi", "accuracy_score"]
+                                    ),
+                                    None,
+                                )
+                                if accuracy_column is not None:
+                                    accuracy_value = pd.to_numeric(
+                                        pd.Series([eval_row[accuracy_column]]),
+                                        errors="coerce",
+                                    ).iloc[0]
+                                    if pd.notna(accuracy_value):
+                                        if accuracy_value <= 1:
+                                            accuracy_value *= 100
+                                        st.metric(
+                                            f"Akurasi data test · {eval_horizon} hari",
+                                            f"{accuracy_value:.2f}%",
+                                        )
+                                    else:
+                                        st.caption(
+                                            f"Akurasi {eval_horizon} hari "
+                                            "tidak tersedia."
+                                        )
+                                elif "AUROC" in prediction_eval.columns:
+                                    auroc_value = pd.to_numeric(
+                                        pd.Series([eval_row["AUROC"]]),
+                                        errors="coerce",
+                                    ).iloc[0]
+                                    if pd.notna(auroc_value):
+                                        st.metric(
+                                            f"AUROC data test · {eval_horizon} hari",
+                                            f"{auroc_value:.4f}",
+                                        )
+                                        st.caption(
+                                            "AUROC bukan persentase akurasi; "
+                                            "metrik ini mengukur kemampuan "
+                                            "model membedakan kelompok readmisi "
+                                            "dan non-readmisi."
+                                        )
+                                    else:
+                                        st.caption(
+                                            f"AUROC {eval_horizon} hari "
+                                            "tidak tersedia."
+                                        )
+                                else:
+                                    st.caption(
+                                        "Tabel evaluasi belum menyediakan "
+                                        "nilai akurasi maupun AUROC."
+                                    )
 
                 display_result_df = result_df.copy()
                 display_result_df.columns = [
